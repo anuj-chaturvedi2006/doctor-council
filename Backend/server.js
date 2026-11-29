@@ -661,7 +661,9 @@ app.delete("/delete-package/:id", async (req, res) => {
 });
 
 
-app.post("/student/create-package-order",
+
+app.post(
+  "/student/create-package-order",
   verifyToken,
   async (req, res) => {
     try {
@@ -684,6 +686,7 @@ app.post("/student/create-package-order",
         });
       }
 
+      // 1. Find new package
       const packageData = await Package.findOne({
         _id: packageId,
         status: "active",
@@ -696,13 +699,13 @@ app.post("/student/create-package-order",
         });
       }
 
-      const amountPaise = Math.round(
+      const packagePricePaise = Math.round(
         Number(packageData.price) * 100
       );
 
       if (
-        !Number.isSafeInteger(amountPaise) ||
-        amountPaise <= 0
+        !Number.isSafeInteger(packagePricePaise) ||
+        packagePricePaise <= 0
       ) {
         return res.status(400).json({
           success: false,
@@ -710,7 +713,129 @@ app.post("/student/create-package-order",
         });
       }
 
-      // Create Razorpay Order
+      const now = new Date();
+
+      // 2. Expire old packages whose validity has ended
+      await StudentPackage.updateMany(
+        {
+          student: req.userId,
+          packageStatus: "active",
+          expiryDate: { $lte: now },
+        },
+        {
+          $set: { packageStatus: "expired" },
+        }
+      );
+
+      // 3. Find student's current active package
+      const activeStudentPackage = await StudentPackage.findOne({
+        student: req.userId,
+        packageStatus: "active",
+      }).populate("package");
+
+      let creditAmountPaise = 0;
+      let upgradedFrom = null;
+      let upgradeDetails = null;
+
+      // 4. Calculate upgrade credit
+      if (activeStudentPackage) {
+        const oldPackage = activeStudentPackage.package;
+
+        if (!oldPackage) {
+          return res.status(400).json({
+            success: false,
+            message: "Previous package details not found",
+          });
+        }
+
+        const oldPackagePricePaise = Math.round(
+          Number(oldPackage.price) * 100
+        );
+
+        // Only allow upgrading to a higher-priced package
+        if (packagePricePaise <= oldPackagePricePaise) {
+          return res.status(400).json({
+            success: false,
+            message: "You can upgrade only to a higher package",
+          });
+        }
+
+        const durationDays = Number(oldPackage.durationDays);
+
+        if (
+          !durationDays ||
+          !activeStudentPackage.startDate ||
+          !activeStudentPackage.expiryDate
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Previous package validity details are missing",
+          });
+        }
+
+        // Count a partially used day as a used day
+        const millisecondsPerDay = 24 * 60 * 60 * 1000;
+
+        const elapsedMilliseconds =
+          now.getTime() -
+          new Date(activeStudentPackage.startDate).getTime();
+
+        const usedDays = Math.min(
+          durationDays,
+          Math.max(
+            0,
+            Math.ceil(elapsedMilliseconds / millisecondsPerDay)
+          )
+        );
+
+        const remainingDays = Math.max(
+          0,
+          durationDays - usedDays
+        );
+
+        // Actual amount paid for the previous package
+        const previousPackageAmountPaise =
+          Number(activeStudentPackage.amountPaise);
+
+        // Day-wise unused credit
+        creditAmountPaise = Math.round(
+          (previousPackageAmountPaise / durationDays) *
+            remainingDays
+        );
+
+        // Credit cannot exceed the new package price
+        creditAmountPaise = Math.min(
+          creditAmountPaise,
+          packagePricePaise
+        );
+
+        upgradedFrom = activeStudentPackage._id;
+
+        upgradeDetails = {
+          usedDays,
+          remainingDays,
+          previousPackageAmountPaise,
+          creditAmountPaise,
+          upgradedAt: now,
+        };
+      }
+
+      // 5. Calculate final payable amount
+      const amountPaise =
+        packagePricePaise - creditAmountPaise;
+
+      if (
+        !Number.isSafeInteger(amountPaise) ||
+        amountPaise <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Invalid payable amount. Please contact support.",
+        });
+      }
+
+      // 6. Create Razorpay order for payable amount only
       const order = await razorpay.orders.create({
         amount: amountPaise,
         currency: "INR",
@@ -720,28 +845,56 @@ app.post("/student/create-package-order",
         notes: {
           packageId: packageData._id.toString(),
           studentId: req.userId.toString(),
+          isUpgrade: upgradedFrom ? "true" : "false",
+          creditAmountPaise: creditAmountPaise.toString(),
         },
       });
 
-      // Save Student Package
+      // 7. Save new StudentPackage record
       const studentPackage = await StudentPackage.create({
         student: req.userId,
         package: packageData._id,
         packageName: packageData.name,
+
+        // Actual amount charged through Razorpay
         amountPaise: order.amount,
+
+        // Full package price
+        packagePricePaise,
+
+        // Previous package credit
+        creditAmountPaise,
+
         currency: order.currency,
         razorpayOrderId: order.id,
+
         paymentStatus: "pending",
         packageStatus: "inactive",
+
+        upgradedFrom,
+        upgradeDetails,
       });
 
       return res.status(201).json({
         success: true,
-        message: "Package order created successfully",
+        message: upgradedFrom
+          ? "Package upgrade order created successfully"
+          : "Package order created successfully",
+
         data: {
           studentPackageId: studentPackage._id,
           orderId: order.id,
+
+          // Razorpay amount is always in paise
           amount: order.amount,
+          amountPaise: order.amount,
+
+          packagePricePaise,
+          creditAmountPaise,
+
+          isUpgrade: Boolean(upgradedFrom),
+          upgradedFrom,
+
           currency: order.currency,
           packageName: packageData.name,
           key: process.env.RAZORPAY_KEY_ID,
