@@ -1,5 +1,5 @@
 
-const User1 = require("./User1");
+const User1 = require("../User1");
 
 const getLoggedInUser = async (userId) => {
   return await User1.findById(userId).populate("role");

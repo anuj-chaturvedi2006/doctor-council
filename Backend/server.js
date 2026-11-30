@@ -16,6 +16,7 @@ const port = process.env.PORT;
 const verifyToken = require("./middleware/auth");
 const checkPermission = require("./middleware/permission");
 const requireRoleFactory = require("./middleware/requireRole");
+const adminAuth =require("./middleware/adminAuth")
 const Stream = require("./Stream");
 const Degree = require("./Degree");
 const Course = require("./Course");
