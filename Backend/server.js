@@ -10543,6 +10543,374 @@ app.get("/counsellor/pending-reschedule-requests",
 
 
 
+
+app.post("/create-package",
+  verifyToken,
+  adminAuth,
+  async (req, res) => {
+    try {
+      const {
+        name,
+        price,
+        durationDays,
+        description,
+        features,
+      } = req.body;
+
+      // Validate required fields
+      if (
+        !name ||
+        price === undefined ||
+        !durationDays
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Name, price and duration are required",
+        });
+      }
+
+      const packagePrice = Number(price);
+      const packageDuration = Number(durationDays);
+
+      if (
+        !Number.isFinite(packagePrice) ||
+        packagePrice <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Price must be greater than zero",
+        });
+      }
+
+      if (
+        !Number.isInteger(packageDuration) ||
+        packageDuration <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Duration must be a positive whole number",
+        });
+      }
+
+      if (
+        features !== undefined &&
+        (!Array.isArray(features) ||
+          features.some(
+            (feature) =>
+              typeof feature !== "string" ||
+              !feature.trim()
+          ))
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Features must be an array of valid strings",
+        });
+      }
+
+      const newPackage = await Package.create({
+        name: name.trim(),
+        price: packagePrice,
+        durationDays: packageDuration,
+        description: description || "",
+        features: (features || [])
+          .map((feature) => feature.trim()),
+        status: "active",
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: "Package created successfully",
+        data: newPackage,
+      });
+    } catch (error) {
+      console.error("Create package error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create package",
+      });
+    }
+  }
+);
+
+
+
+app.get("/get-packages",
+  verifyToken,
+  adminAuth,
+  async (req, res) => {
+    try {
+      const packages = await Package.find()
+        .sort({ createdAt: -1 });
+
+      return res.status(200).json({
+        success: true,
+        total: packages.length,
+        data: packages,
+      });
+    } catch (error) {
+      console.error("Get packages error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch packages",
+      });
+    }
+  }
+);
+
+
+
+app.get(
+  "/get-package/:id",
+  verifyToken,
+  adminAuth,
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid package ID",
+        });
+      }
+
+      const packageData = await Package.findById(id);
+
+      if (!packageData) {
+        return res.status(404).json({
+          success: false,
+          message: "Package not found",
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: packageData,
+      });
+    } catch (error) {
+      console.error("Get package error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch package",
+      });
+    }
+  }
+);
+
+
+
+app.put("/update-package/:id",
+  verifyToken,
+  adminAuth,
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const {
+        name,
+        price,
+        durationDays,
+        description,
+        features,
+        status,
+      } = req.body;
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid package ID",
+        });
+      }
+
+      const packageData = await Package.findById(id);
+
+      if (!packageData) {
+        return res.status(404).json({
+          success: false,
+          message: "Package not found",
+        });
+      }
+
+      // Validate name
+      if (name !== undefined) {
+        if (
+          typeof name !== "string" ||
+          !name.trim()
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Valid package name is required",
+          });
+        }
+
+        packageData.name = name.trim();
+      }
+
+      // Validate price
+      if (price !== undefined) {
+        const packagePrice = Number(price);
+
+        if (
+          !Number.isFinite(packagePrice) ||
+          packagePrice <= 0
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Price must be greater than zero",
+          });
+        }
+
+        packageData.price = packagePrice;
+      }
+
+      // Validate duration
+      if (durationDays !== undefined) {
+        const duration = Number(durationDays);
+
+        if (
+          !Number.isInteger(duration) ||
+          duration <= 0
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Duration must be a positive whole number",
+          });
+        }
+
+        packageData.durationDays = duration;
+      }
+
+      // Update description
+      if (description !== undefined) {
+        if (typeof description !== "string") {
+          return res.status(400).json({
+            success: false,
+            message: "Description must be a string",
+          });
+        }
+
+        packageData.description = description;
+      }
+
+      // Validate features
+      if (features !== undefined) {
+        if (
+          !Array.isArray(features) ||
+          features.some(
+            (feature) =>
+              typeof feature !== "string" ||
+              !feature.trim()
+          )
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Features must be an array of valid strings",
+          });
+        }
+
+        packageData.features = features.map(
+          (feature) => feature.trim()
+        );
+      }
+
+      // Validate status
+      if (status !== undefined) {
+        if (!["active", "inactive"].includes(status)) {
+          return res.status(400).json({
+            success: false,
+            message: "Status must be active or inactive",
+          });
+        }
+
+        packageData.status = status;
+      }
+
+      await packageData.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Package updated successfully",
+        data: packageData,
+      });
+    } catch (error) {
+      console.error("Update package error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update package",
+      });
+    }
+  }
+);
+
+
+app.delete("/delete-package/:id",
+  verifyToken,
+  adminAuth,
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid package ID",
+        });
+      }
+
+      const packageData = await Package.findById(id);
+
+      if (!packageData) {
+        return res.status(404).json({
+          success: false,
+          message: "Package not found",
+        });
+      }
+
+      // Check purchase history
+      const purchaseExists = await StudentPackage.exists({
+        package: id,
+      });
+
+      if (purchaseExists) {
+        packageData.status = "inactive";
+        await packageData.save();
+
+        return res.status(200).json({
+          success: true,
+          message:
+            "Package has purchase history, so it has been deactivated instead of deleted",
+          data: packageData,
+        });
+      }
+
+      // Permanently delete if no purchase history
+      await Package.findByIdAndDelete(id);
+
+      return res.status(200).json({
+        success: true,
+        message: "Package deleted successfully",
+      });
+    } catch (error) {
+      console.error("Delete package error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete package",
+      });
+    }
+  }
+);
+
+
+
+
+
+
+
 //server
 app.listen(port, () => {
   console.log(`server is running on ${port}`);

@@ -1,10 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import {
-  Outlet,
-  NavLink,
-  useNavigate,
-  useLocation,
-} from "react-router-dom";
+import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 
 import {
   FiHome,
@@ -24,6 +19,7 @@ import {
   FiMenu,
   FiX,
   FiLogOut,
+  FiPackage,
 } from "react-icons/fi";
 
 const AdminLayout = () => {
@@ -33,7 +29,7 @@ const AdminLayout = () => {
   const navigate = useNavigate();
 
   const [counsellingOpen, setCounsellingOpen] = useState(
-    location.pathname.startsWith("/admin/counselling")
+    location.pathname.startsWith("/admin/counselling"),
   );
 
   // Sync submenu state when route changes
@@ -52,13 +48,11 @@ const AdminLayout = () => {
     }
   }, []);
 
-  const roleName = (
-  user.role?.roleName || user.role || ""
-)
-  .toLowerCase()
-  .replace(/[\s_-]/g, "");
+  const roleName = (user.role?.roleName || user.role || "")
+    .toLowerCase()
+    .replace(/[\s_-]/g, "");
 
-const isCounsellor = roleName === "counsellor";
+  const isCounsellor = roleName === "counsellor";
 
   // Main Sidebar Menu
   const menuItems = [
@@ -69,41 +63,81 @@ const isCounsellor = roleName === "counsellor";
     { name: "Streams", path: "/admin/streams", icon: <FiLayers /> },
     { name: "Course", path: "/admin/courses", icon: <FiBookOpen /> },
     { name: "Degree", path: "/admin/degrees", icon: <FiBook /> },
-    { name: "Specialization", path: "/admin/specializations", icon: <FiLayers /> },
+    {
+      name: "Specialization",
+      path: "/admin/specializations",
+      icon: <FiLayers />,
+    },
     { name: "Role Management", path: "/admin/role", icon: <FiUser /> },
-    {name:"Plans", path: "/admin/plan", icon: <FiUser />},
+    {
+      name: "Package Management",
+      path: "/admin/packages",
+      icon: <FiPackage />,
+    },
     { name: "Email Template", path: "/admin/emailtemplate", icon: <FiMail /> },
     { name: "Contact", path: "/admin/contact", icon: <FiMessageSquare /> },
   ];
 
-const visibleMenuItems = menuItems.map((item) => {
-  if (isCounsellor && item.name === "Dashboard") {
-    return {
-      ...item,
-      path: "/admin/counselling/dashboard",
-    };
-  }
+  const visibleMenuItems = menuItems.map((item) => {
+    if (isCounsellor && item.name === "Dashboard") {
+      return {
+        ...item,
+        path: "/admin/counselling/dashboard",
+      };
+    }
 
-  return item;
-});
+    return item;
+  });
 
   // Counselling Submenu
   const counsellingSubmenu = [
-     {name: "Dashboard", path: "/admin/counselling/dashboard",icon: <FiHome />,},
-    { name: "My Students", path: "/admin/counselling/my-students", icon: <FiUsers /> },
-    { name: "Student Details", path: "/admin/counselling/student-details", icon: <FiUser /> },
-    { name: "Counselling Requests", path: "/admin/counselling/requests", icon: <FiFileText /> },
-    { name: "Appointments", path: "/admin/counselling/appointments", icon: <FiCalendar /> },
-    { name: "Sessions", path: "/admin/counselling/counsellingsessions", icon: <FiClock /> },
-    { name: "Follow-ups", path: "/admin/counselling/follow-ups", icon: <FiMessageSquare /> },
-    { name: "Counsellor Management", path: "/admin/counselling/management", icon: <FiUserCheck /> },
+    {
+      name: "Dashboard",
+      path: "/admin/counselling/dashboard",
+      icon: <FiHome />,
+    },
+    {
+      name: "My Students",
+      path: "/admin/counselling/my-students",
+      icon: <FiUsers />,
+    },
+    {
+      name: "Student Details",
+      path: "/admin/counselling/student-details",
+      icon: <FiUser />,
+    },
+    {
+      name: "Counselling Requests",
+      path: "/admin/counselling/requests",
+      icon: <FiFileText />,
+    },
+    {
+      name: "Appointments",
+      path: "/admin/counselling/appointments",
+      icon: <FiCalendar />,
+    },
+    {
+      name: "Sessions",
+      path: "/admin/counselling/counsellingsessions",
+      icon: <FiClock />,
+    },
+    {
+      name: "Follow-ups",
+      path: "/admin/counselling/follow-ups",
+      icon: <FiMessageSquare />,
+    },
+    {
+      name: "Counsellor Management",
+      path: "/admin/counselling/management",
+      icon: <FiUserCheck />,
+    },
   ];
 
   // Dynamic Page Title based on active route
   const currentPageTitle = useMemo(() => {
     const allItems = [...menuItems, ...counsellingSubmenu];
     const activeItem = allItems.find((item) =>
-      location.pathname.startsWith(item.path)
+      location.pathname.startsWith(item.path),
     );
     return activeItem ? activeItem.name : "Dashboard";
   }, [location.pathname]);
@@ -161,17 +195,17 @@ const visibleMenuItems = menuItems.map((item) => {
 
           <nav className="space-y-1">
             {/* Normal Menu Items */}
-           {(isCounsellor ? [] : menuItems).map((item) => (
-            <NavLink
-    key={item.path}
-    to={item.path}
-    onClick={() => setSidebarOpen(false)}
-    className={linkClass}
-  >
-    <span className="text-lg">{item.icon}</span>
-    <span className="text-sm font-medium">{item.name}</span>
-  </NavLink>
-))}
+            {(isCounsellor ? [] : menuItems).map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={() => setSidebarOpen(false)}
+                className={linkClass}
+              >
+                <span className="text-lg">{item.icon}</span>
+                <span className="text-sm font-medium">{item.name}</span>
+              </NavLink>
+            ))}
 
             {/* Counselling Parent Menu */}
             <button

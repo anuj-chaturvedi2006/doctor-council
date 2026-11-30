@@ -19,17 +19,17 @@ import Specialization from "./Specialization";
 import EmailTemplate from "./EmailTemplate";
 import University from "./university";
 import Contact from "./Contact";
-import Plan from "./Plan"
-
+import Plan from "./Plan";
+import PackageManagement from "./PackageManagement";
 // Counselling Pages
 import CounsellorDashboard from "./pages/counsellor/CounsellorDashboard";
 import MyStudents from "./pages/counsellor/MyStudents";
 import StudentDetails from "./pages/counsellor/StudentDetails";
 import CounsellingRequests from "./pages/counsellor/CounsellingRequests";
-import Appointments from "./pages/counsellor/Appointments"
-import CounsellingSession from "./pages/counsellor/CounsellingSessions"
-import FollowUp from "./pages/counsellor/FollowUp"
-import CounsellorManagement from "./pages/counsellor/CounsellorManagement"
+import Appointments from "./pages/counsellor/Appointments";
+import CounsellingSession from "./pages/counsellor/CounsellingSessions";
+import FollowUp from "./pages/counsellor/FollowUp";
+import CounsellorManagement from "./pages/counsellor/CounsellorManagement";
 const App = () => {
   return (
     <Routes>
@@ -54,14 +54,18 @@ const App = () => {
         <Route path="/admin/specializations" element={<Specialization />} />
         <Route path="/admin/emailtemplate" element={<EmailTemplate />} />
         <Route path="/admin/contact" element={<Contact />} />
-        <Route path="/admin/plan" element={<Plan />} />
-        
+
+        <Route
+  path="/admin/packages"
+  element={<PackageManagement />}
+/>
+
         {/* Counselling Pages */}
 
         <Route
-  path="/admin/counselling/dashboard"
-  element={<CounsellorDashboard />}
-/>
+          path="/admin/counselling/dashboard"
+          element={<CounsellorDashboard />}
+        />
         <Route path="/admin/counselling/my-students" element={<MyStudents />} />
 
         <Route
@@ -78,12 +82,21 @@ const App = () => {
           element={<CounsellingRequests />}
         />
 
-        <Route  path="/admin/counselling/appointments"  element={<Appointments />} />
+        <Route
+          path="/admin/counselling/appointments"
+          element={<Appointments />}
+        />
 
-        <Route path="/admin/counselling/counsellingsessions" element={<CounsellingSession />} />
-      
-         <Route path="/admin/counselling/follow-ups" element={<FollowUp />} />
-         <Route path="/admin/counselling/management" element={<CounsellorManagement />} />
+        <Route
+          path="/admin/counselling/counsellingsessions"
+          element={<CounsellingSession />}
+        />
+
+        <Route path="/admin/counselling/follow-ups" element={<FollowUp />} />
+        <Route
+          path="/admin/counselling/management"
+          element={<CounsellorManagement />}
+        />
       </Route>
     </Routes>
   );
