@@ -8,7 +8,7 @@ import {
   FiTrash2,
 } from "react-icons/fi";
 
-const API_URL = "http://localhost:2002";
+const API_URL = "https://doctor-council.onrender.com";
 
 const PackageManagement = () => {
   const [packages, setPackages] = useState([]);
