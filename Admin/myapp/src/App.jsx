@@ -19,7 +19,7 @@ import Specialization from "./Specialization";
 import EmailTemplate from "./EmailTemplate";
 import University from "./university";
 import Contact from "./Contact";
-import Plan from "./Plan";
+
 import PackageManagement from "./PackageManagement";
 // Counselling Pages
 import CounsellorDashboard from "./pages/counsellor/CounsellorDashboard";
